@@ -1,0 +1,156 @@
+<div style="padding: 1.5rem 0; display: flex; flex-direction: column; gap: 1.5rem;">
+  <h2 class="sr-only">AOP Plan vs Achievement comparison chart by period</h2>
+  
+  <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+    <label style="font-size: 14px; font-weight: 500; color: var(--text-primary);">Select Period:</label>
+    <select id="periodDropdown" style="padding: 8px 12px; border: 0.5px solid var(--border); border-radius: var(--radius); background: var(--surface-2); font-size: 14px; cursor: pointer; color: var(--text-primary);">
+      <option value="sep25dec25">Sep 25 - Dec 25</option>
+      <option value="jan26jun26">Jan 26 - Jun 26</option>
+      <option value="sep25jun26">Sep 25 - Jun 26</option>
+    </select>
+  </div>
+
+  <div style="position: relative; width: 100%; height: 450px;">
+    <canvas id="comparisonChart" role="img" aria-label="Bar chart comparing AOP Plan and Achievement by product category">Chart showing AOP Plan vs Achievement data</canvas>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--text-secondary);">
+    <span style="display: flex; align-items: center; gap: 6px;"><span style="width: 12px; height: 12px; border-radius: 2px; background: #3987e5;"></span>AOP Plan</span>
+    <span style="display: flex; align-items: center; gap: 6px;"><span style="width: 12px; height: 12px; border-radius: 2px; background: #1baf7a;"></span>Achievement</span>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const data = {
+  sep25dec25: {
+    labels: ['New Visi', 'Refurbish Visi', 'New PMX', 'Refurbish PMX', 'OYA', 'PVC ICE BOX', 'EBC'],
+    plan: [725, 150, 21, 0, 0, 0, 0],
+    achievement: [825, 186, 21, 0, 0, 0, 0],
+    percentage: [114, 124, 100, 0, 0, 0, 0]
+  },
+  jan26jun26: {
+    labels: ['New Visi', 'Refurbish Visi', 'New PMX', 'Refurbish PMX', 'OYA', 'PVC ICE BOX', 'EBC'],
+    plan: [2275, 450, 5, 27, 200, 575, 0],
+    achievement: [3923, 315, 5, 27, 94, 415, 0],
+    percentage: [172, 70, 100, 100, 47, 72, 0]
+  },
+  sep25jun26: {
+    labels: ['New Visi', 'Refurbish Visi', 'New PMX', 'Refurbish PMX', 'OYA', 'PVC ICE BOX', 'EBC'],
+    plan: [3000, 600, 26, 27, 200, 575, 0],
+    achievement: [4748, 501, 26, 27, 94, 415, 0],
+    percentage: [158, 84, 100, 100, 47, 72, 0]
+  }
+};
+
+const chartPlugin = {
+  id: 'dataLabels',
+  afterDatasetsDraw(chart) {
+    const ctx = chart.ctx;
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillStyle = '#0b0b0b';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+
+    chart.data.datasets.forEach((dataset, datasetIndex) => {
+      const meta = chart.getDatasetMeta(datasetIndex);
+      meta.data.forEach((element, index) => {
+        const value = dataset.data[index];
+        if (value > 0) {
+          const x = element.x;
+          const y = element.y - 5;
+          ctx.fillText(value, x, y);
+        }
+      });
+    });
+  }
+};
+
+let chart = null;
+
+function updateChart(period) {
+  const currentData = data[period];
+  
+  const ctx = document.getElementById('comparisonChart').getContext('2d');
+  
+  if (chart) {
+    chart.destroy();
+  }
+  
+  chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: currentData.labels,
+      datasets: [
+        {
+          label: 'AOP Plan',
+          data: currentData.plan,
+          backgroundColor: '#3987e5',
+          borderRadius: 4,
+          borderSkipped: false
+        },
+        {
+          label: 'Achievement',
+          data: currentData.achievement,
+          backgroundColor: '#1baf7a',
+          borderRadius: 4,
+          borderSkipped: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: false
+        },
+        tooltip: {
+          backgroundColor: 'rgba(0, 0, 0, 0.8)',
+          padding: 12,
+          titleFont: { size: 14, weight: 500 },
+          bodyFont: { size: 13 },
+          callbacks: {
+            afterLabel: function(context) {
+              const periodKey = document.getElementById('periodDropdown').value;
+              const periodData = data[periodKey];
+              const index = context.dataIndex;
+              return 'Achievement %: ' + Math.round(periodData.percentage[index]) + '%';
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            color: '#898781',
+            font: { size: 12 }
+          },
+          grid: {
+            color: 'rgba(200, 200, 200, 0.15)',
+            drawBorder: false
+          }
+        },
+        x: {
+          ticks: {
+            color: '#52514e',
+            font: { size: 12 }
+          },
+          grid: {
+            display: false,
+            drawBorder: false
+          }
+        }
+      }
+    },
+    plugins: [chartPlugin]
+  });
+}
+
+document.getElementById('periodDropdown').addEventListener('change', (e) => {
+  updateChart(e.target.value);
+});
+
+updateChart('sep25dec25');
+</script>
